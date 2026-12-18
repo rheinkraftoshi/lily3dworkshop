@@ -20,7 +20,19 @@ export async function importGltfFile(file: File): Promise<ParsedGltfAsset> {
     throw new Error('Asset exceeds the 35 MB browser import limit.');
   }
 
-  const buffer = await file.arrayBuffer();
+  return importGltfBuffer(await file.arrayBuffer(), file.name, file.size);
+}
+
+/**
+ * Parses GLB/glTF/VRM bytes into a normalized, ground-aligned model.
+ * Used for files picked in the browser and for assets the server imported over MCP.
+ */
+export async function importGltfBuffer(
+  buffer: ArrayBuffer,
+  fileName: string,
+  byteLength: number = buffer.byteLength
+): Promise<ParsedGltfAsset> {
+  const lower = fileName.toLowerCase();
   const loader = new GLTFLoader();
   loader.register((parser) => new VRMLoaderPlugin(parser));
 
@@ -50,8 +62,8 @@ export async function importGltfFile(file: File): Promise<ParsedGltfAsset> {
   return {
     record: {
       id,
-      name: file.name.replace(/\.(glb|gltf|vrm)$/i, ''),
-      byteLength: file.size,
+      name: fileName.replace(/\.(glb|gltf|vrm)$/i, ''),
+      byteLength,
       format: lower.endsWith('.vrm') ? 'glb' : (lower.endsWith('.glb') ? 'glb' : 'gltf'),
       addedAt: new Date().toISOString(),
       clipNames: animations.map((c, idx) => c.name || `Clip ${idx + 1}`),
