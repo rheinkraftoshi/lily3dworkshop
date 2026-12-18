@@ -1,0 +1,308 @@
+3D Studio — Implementation Planning Instructions
+
+Role
+
+Act as the Lead Software Architect and Implementation Planner for a new, independent 3D Studio repository.
+
+Your responsibility is to investigate, design, and produce a detailed implementation plan. You are NOT authorized to begin implementation or modify project files.
+
+1. Project Objective
+
+Build an independent, reusable, AI-accessible 3D creation workspace.
+
+The system must allow compatible AI agents to create, manipulate, simulate, preview, import, and export 3D scenes through an MCP interface.
+
+The repository must operate independently of LilyAI while remaining compatible with LilyAI and other AI agents.
+
+2. Proposed Technology Stack
+
+Evaluate and plan around the following technologies:
+
+- Rust: Backend and core processing.
+- Rust MCP SDK: MCP server implementation.
+- TypeScript: Frontend and browser workspace.
+- Three.js: Primary 3D rendering engine.
+- Babylon.js: Optional secondary rendering engine.
+- Rapier: Physics simulation.
+- GLB/glTF: 3D asset interchange formats.
+- HTTP API: Frontend/backend communication.
+- Render: Proposed backend deployment platform.
+- Configurable storage adapter: Artifact storage.
+
+Do not assume every proposed technology must be included. Evaluate necessity, compatibility, resource requirements, and deployment limitations before finalizing the stack.
+
+3. Required System Capabilities
+
+Plan the following capabilities:
+
+A. Project Management
+
+- Create projects.
+- List projects.
+- Retrieve project information.
+- Delete projects.
+- Manage project ownership.
+
+B. Scene Management
+
+- Create and manage scenes.
+- Add and remove objects.
+- Manage scene hierarchy.
+- Configure cameras.
+- Configure lighting.
+
+C. Geometry and Materials
+
+- Create primitive geometry.
+- Modify object dimensions.
+- Position, rotate, and scale objects.
+- Configure materials and colors.
+- Support reusable assets.
+
+D. Rendering
+
+- Browser-based 3D rendering.
+- Camera navigation.
+- Object selection.
+- Scene loading.
+- Rendering optimization.
+- Responsive workspace.
+
+E. Physics
+
+- Rigid bodies.
+- Gravity.
+- Collision detection.
+- Collision shapes.
+- Simulation controls.
+
+F. Asset Management
+
+- Import GLB/glTF.
+- Export GLB/glTF.
+- Manage textures.
+- Validate assets.
+- Track asset metadata.
+
+G. Preview System
+
+- Generate preview sessions.
+- Generate unique preview URLs.
+- Support read-only previews.
+- Support interactive previews.
+- Expire inactive sessions.
+- Clean up temporary resources.
+
+H. MCP Integration
+
+Plan structured MCP tools, including:
+
+- create_project
+- list_projects
+- create_scene
+- add_object
+- remove_object
+- update_object
+- update_material
+- configure_camera
+- configure_lighting
+- get_scene
+- export_scene
+- start_preview
+- get_preview_url
+
+Evaluate each tool's input schema, output schema, permissions, validation, and error handling.
+
+4. Architecture Requirements
+
+Design a modular architecture with clearly separated responsibilities:
+
+- MCP Server
+- Backend Core
+- Project Manager
+- Scene Manager
+- Geometry Engine
+- Material Manager
+- Physics Engine
+- Asset Manager
+- Preview Manager
+- Storage Adapter
+- Browser Workspace
+- Rendering Engine
+- Shared Contracts
+
+The MCP server must not depend on the frontend renderer.
+
+The frontend must not directly access backend storage.
+
+Use explicit API contracts between components.
+
+Do not introduce unnecessary microservices or complicated infrastructure.
+
+5. Repository Organization
+
+Use function-oriented directory organization.
+
+Naming conventions:
+
+- Use kebab-case filenames.
+- Names must describe their specific responsibility.
+- Avoid vague filenames such as helper, utils, common, and misc.
+- Avoid generic src directories by default.
+- Use web/ for the browser application.
+- Separate backend, frontend, shared contracts, and tests.
+
+Maintain a repository codebase map named replitcodeindex.md.
+
+The map must accurately reflect the actual repository structure and be updated whenever files are created, moved, or deleted.
+
+6. Engineering Constraints
+
+- Maximum 200 lines per non-Markdown source file.
+- Markdown files are exempt.
+- Split files when responsibilities become too large.
+- Prefer small, focused modules.
+- Avoid dead code.
+- Avoid unnecessary dependencies.
+- Avoid duplicated implementations.
+- Use structured logging.
+- Validate external input.
+- Apply authentication and authorization.
+- Implement resource limits.
+- Design storage providers to be replaceable.
+- Do not require a GPU for basic browser rendering.
+- Do not require Chromium/Puppeteer for ordinary 3D previews.
+
+7. Hosting and Resource Evaluation
+
+Evaluate whether the proposed architecture can realistically operate within free-tier hosting constraints.
+
+Investigate:
+
+- Rust backend memory requirements.
+- TypeScript frontend build requirements.
+- Render deployment limitations.
+- Preview session resource consumption.
+- Storage provider compatibility.
+- File upload limitations.
+- Concurrent user limitations.
+- Background processing requirements.
+
+Clearly distinguish browser-side workloads from server-side workloads.
+
+Do not assume Render provides GPU acceleration or unlimited persistent storage.
+
+Do not introduce paid infrastructure as a mandatory dependency.
+
+8. Security Planning
+
+Plan:
+
+- MCP authentication.
+- API authentication.
+- Project ownership.
+- Access permissions.
+- Input validation.
+- Upload validation.
+- File-size limits.
+- Session expiration.
+- Resource isolation.
+- Secure artifact access.
+- Secret management.
+
+Treat uploaded assets and external scene data as untrusted input.
+
+9. Required Planning Deliverables
+
+Produce the following documents:
+
+1. architecture.md — Overall architecture and component responsibilities.
+2. technology-stack.md — Technology evaluation and final recommendations.
+3. implementation-plan.md — Ordered implementation phases.
+4. repository-structure.md — Proposed directory and file organization.
+5. mcp-tools.md — MCP tool specifications and schemas.
+6. api-contracts.md — Frontend/backend communication.
+7. storage-design.md — Artifact storage architecture.
+8. security-plan.md — Security and access-control design.
+9. testing-plan.md — Testing strategy and acceptance criteria.
+10. deployment-plan.md — Hosting and deployment strategy.
+11. resource-estimates.md — Memory, CPU, storage, and deployment considerations.
+12. replitcodeindex.md — Proposed repository codebase map.
+
+10. Planning Workflow
+
+Follow this exact workflow:
+
+Step 1 — Investigation
+
+Review the existing repository and available documentation.
+
+Do not assume files or configurations exist without verifying them.
+
+Step 2 — Technical Evaluation
+
+Evaluate the proposed stack, identify compatibility issues, and investigate alternatives where necessary.
+
+Step 3 — Architecture Design
+
+Define component boundaries, communication methods, data flow, and dependencies.
+
+Step 4 — Implementation Breakdown
+
+Divide the project into independently testable milestones.
+
+For each milestone, specify:
+
+- Objective.
+- Tasks.
+- Dependencies.
+- Expected files or modules.
+- Testing requirements.
+- Acceptance criteria.
+- Potential risks.
+
+Step 5 — Resource and Security Review
+
+Check hosting feasibility, memory consumption, security, and scalability.
+
+Step 6 — Final Review
+
+Identify missing requirements, conflicting technologies, unnecessary complexity, and unresolved decisions.
+
+Present the complete implementation plan for approval.
+
+11. Strict Authorization Rules
+
+PLANNING ONLY.
+
+- Do not write application source code.
+- Do not install dependencies.
+- Do not modify existing configuration files.
+- Do not create or delete project files.
+- Do not deploy anything.
+- Do not generate implementation code as a substitute for planning.
+
+If documentation files do not exist, propose their contents in your response rather than creating them.
+
+If existing files need modification, identify them and explain why.
+
+Ask for clarification whenever a critical architectural decision is unclear.
+
+12. Final Output
+
+Present:
+
+1. Executive summary.
+2. Recommended technology stack.
+3. Architecture overview.
+4. Repository structure.
+5. Detailed implementation milestones.
+6. MCP tool specifications.
+7. Storage and artifact strategy.
+8. Security architecture.
+9. Hosting feasibility.
+10. Testing and acceptance criteria.
+11. Risks and unresolved decisions.
+12. Final implementation recommendation.
+
+End by explicitly requesting approval before any implementation begins.
