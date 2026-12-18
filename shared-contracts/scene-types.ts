@@ -1,0 +1,198 @@
+export type PrimitiveKind =
+  | 'box' | 'sphere' | 'cylinder' | 'cone' | 'torus' | 'plane'
+  | 'studio-lamp' | 'gyro-sculpture'
+  | 'oak-tree' | 'pine-tree' | 'sakura-tree' | 'grass-patch' | 'shrub-bush'
+  | 'boulder' | 'rock-cluster' | 'stone-arch' | 'timber-bench' | 'lantern-post' | 'wooden-crate'
+  | 'explorer-figure' | 'villager-figure' | 'anime-hero' | 'anime-chibi' | 'lily'
+  | 'woodland-deer' | 'red-fox' | 'house-cat' | 'songbird'
+  | 'grassy-hill' | 'brook-pond' | 'campfire-hearth' | 'wooden-fence'
+  | 'custom-asset' | 'imported-glb';
+
+export type PresetCategory = 'people' | 'animals' | 'nature' | 'landscape' | 'scene-setting' | 'primitives';
+
+export type CustomAssetCategory = 'people' | 'animals' | 'nature' | 'landscape' | 'scene-setting' | 'custom';
+
+export type BlueprintPartShape =
+  | 'box' | 'sphere' | 'cylinder' | 'cone' | 'torus' | 'octahedron' | 'dodecahedron' | 'capsule';
+
+export interface AssetBlueprintPart {
+  name?: string;
+  parent?: string;
+  pivot?: Vector3Tuple;
+  shape: BlueprintPartShape;
+  position: Vector3Tuple;
+  rotation: Vector3Tuple;
+  scale: Vector3Tuple;
+  taper?: number;
+  color: string;
+  roughness: number;
+  metalness: number;
+  opacity?: number;
+  emissive?: string;
+  emissiveIntensity?: number;
+  tintable?: boolean;
+}
+
+export type AnimationPreset =
+  | 'none' | 'idle-bob' | 'spin' | 'sway' | 'walk-cycle' | 'bounce'
+  | 'anime-idle' | 'chibi-hop' | 'wave-hi' | 'blink-talk' | 'tail-wag'
+  | 'walk-run' | 'combat-strike' | 'dance-step' | 'acrobat-flip' | 'cinematic-pose'
+  | 'custom' | 'embedded';
+export type AnimationLoopMode = 'repeat' | 'once' | 'pingpong';
+export type AnimationInterpolation = 'linear' | 'smooth' | 'step';
+export type AnimationTargetProperty = 'position' | 'rotation' | 'scale';
+
+export interface AnimationKeyframe {
+  id: string;
+  time: number;
+  targetPart?: string;
+  property: AnimationTargetProperty;
+  value: Vector3Tuple;
+  interpolation?: AnimationInterpolation;
+}
+
+export interface ObjectAnimationSpec {
+  enabled: boolean;
+  preset: AnimationPreset;
+  clipName?: string;
+  duration: number;
+  loop: AnimationLoopMode;
+  speed: number;
+  keyframes: AnimationKeyframe[];
+}
+
+export interface CustomAssetDefinition {
+  id: string;
+  name: string;
+  category: CustomAssetCategory;
+  description: string;
+  defaultY: number;
+  parts: AssetBlueprintPart[];
+  defaultAnimation?: ObjectAnimationSpec;
+  createdBy: 'mcp' | 'studio';
+  updatedAt: string;
+}
+
+export type StarterTemplateId =
+  | 'studio-showcase'
+  | 'outdoor-grove'
+  | 'wildlife-meadow'
+  | 'blank-ground';
+
+export interface ObjectPresetDefinition {
+  kind: Exclude<PrimitiveKind, 'imported-glb' | 'custom-asset'>;
+  label: string;
+  category: PresetCategory;
+  description: string;
+  defaultY: number;
+  defaultScale: Vector3Tuple;
+  defaultMaterial: MaterialSpec;
+  defaultPhysics: PhysicsBodySpec;
+}
+
+export type MaterialPreset =
+  | 'custom' | 'brushed-gold' | 'anodized-slate' | 'matte-ceramic' | 'frosted-glass' | 'cobalt-enamel';
+
+export type Vector3Tuple = [number, number, number];
+
+export interface MaterialSpec {
+  color: string;
+  roughness: number;
+  metalness: number;
+  opacity: number;
+  preset: MaterialPreset;
+}
+
+export interface PhysicsBodySpec {
+  enabled: boolean;
+  bodyType: 'dynamic' | 'static';
+  mass: number;
+  restitution: number;
+}
+
+export interface SceneObjectSpec {
+  id: string;
+  name: string;
+  kind: PrimitiveKind;
+  visible: boolean;
+  position: Vector3Tuple;
+  rotation: Vector3Tuple;
+  scale: Vector3Tuple;
+  material: MaterialSpec;
+  physics: PhysicsBodySpec;
+  importedAssetId?: string;
+  customAssetId?: string;
+  animation?: ObjectAnimationSpec;
+}
+
+export type LightingPreset = 'studio-neutral' | 'warm-daylight' | 'night-rim';
+
+export interface LightingConfig {
+  preset: LightingPreset;
+  keyIntensity: number;
+  fillIntensity: number;
+  exposure: number;
+}
+
+export type CameraPreset = 'isometric' | 'front' | 'top' | 'side';
+
+export interface CameraConfig {
+  position: Vector3Tuple;
+  target: Vector3Tuple;
+  fov: number;
+}
+
+export interface SceneSpec {
+  id: string;
+  name: string;
+  background: string;
+  showGrid: boolean;
+  objects: SceneObjectSpec[];
+  lighting: LightingConfig;
+  camera: CameraConfig;
+  gravity: number;
+  animationPlaying?: boolean;
+  animationTime?: number;
+}
+
+export interface ProjectSpec {
+  id: string;
+  name: string;
+  owner: string;
+  updatedAt: string;
+  scenes: SceneSpec[];
+  activeSceneId: string;
+}
+
+export interface PreviewSession {
+  id: string;
+  projectId: string;
+  sceneId: string;
+  mode: 'interactive' | 'readonly';
+  expiresAt: string;
+  url: string;
+}
+
+export type TransformMode = 'translate' | 'rotate' | 'scale';
+
+export interface ImportedAssetRecord {
+  id: string;
+  name: string;
+  byteLength: number;
+  format: 'glb' | 'gltf';
+  addedAt: string;
+  clipNames?: string[];
+}
+
+export interface McpToolLogEntry {
+  id: string;
+  tool: string;
+  ok: boolean;
+  summary: string;
+  timestamp: string;
+}
+
+export interface McpAuthStatus {
+  mode: 'env' | 'claimed' | 'unconfigured';
+  endpointPath: string;
+}

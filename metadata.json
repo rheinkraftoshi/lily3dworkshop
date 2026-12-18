@@ -1,0 +1,5 @@
+{
+  "name": "Lily 3D Workshop",
+  "description": "Interactive 3D creation workspace with scene management, PBR materials, physics simulation, and GLB/glTF import and export.",
+  "requestFramePermissions": []
+}
