@@ -1,33 +1,9 @@
 import * as THREE from 'three';
 import {
   AssetBlueprintPart,
-  BlueprintPartShape,
   CustomAssetDefinition,
 } from '../shared-contracts/scene-types';
-
-function createPartGeometry(shape: BlueprintPartShape, taper?: number): THREE.BufferGeometry {
-  switch (shape) {
-    case 'sphere':
-      return new THREE.SphereGeometry(0.5, 28, 20);
-    case 'cylinder': {
-      const topScale = Math.min(2, Math.max(0.05, taper ?? 1));
-      return new THREE.CylinderGeometry(0.5 * topScale, 0.5, 1, 28);
-    }
-    case 'cone':
-      return new THREE.ConeGeometry(0.5, 1, 28);
-    case 'torus':
-      return new THREE.TorusGeometry(0.4, 0.12, 18, 42);
-    case 'octahedron':
-      return new THREE.OctahedronGeometry(0.5, 0);
-    case 'dodecahedron':
-      return new THREE.DodecahedronGeometry(0.5, 0);
-    case 'capsule':
-      return new THREE.CapsuleGeometry(0.3, 0.4, 8, 18);
-    case 'box':
-    default:
-      return new THREE.BoxGeometry(1, 1, 1);
-  }
-}
+import { createPartGeometry, estimatePartBottomY } from './part-geometry';
 
 function createPartMaterial(part: AssetBlueprintPart): THREE.MeshPhysicalMaterial {
   const opacity = part.opacity ?? 1;
@@ -41,6 +17,8 @@ function createPartMaterial(part: AssetBlueprintPart): THREE.MeshPhysicalMateria
     depthWrite: !isTranslucent,
     clearcoat: part.metalness > 0.6 ? 0.25 : 0.08,
     clearcoatRoughness: 0.2,
+    // Raw meshes are often authored by an LLM, so forgive inconsistent triangle winding.
+    side: part.shape === 'mesh' ? THREE.DoubleSide : THREE.FrontSide,
   });
 
   if (part.emissive) {
@@ -71,7 +49,7 @@ export function createCustomAssetAssembly(asset?: CustomAssetDefinition): THREE.
   const pendingParents: Array<{ mesh: THREE.Object3D; parentName: string }> = [];
 
   asset.parts.forEach((part, index) => {
-    const geometry = createPartGeometry(part.shape, part.taper);
+    const geometry = createPartGeometry(part);
     const material = createPartMaterial(part);
     const mesh = new THREE.Mesh(geometry, material);
     const baseName = (part.name?.trim() || `${part.shape}_${index + 1}`).replace(/[.[\]]/g, '_');
@@ -121,8 +99,7 @@ export function estimateCustomAssetMinY(parts: AssetBlueprintPart[]): number {
   if (parts.length === 0) return 0;
   let minY = Number.POSITIVE_INFINITY;
   for (const part of parts) {
-    const halfH = Math.abs(part.scale[1]) * 0.5;
-    const bottom = part.position[1] - halfH;
+    const bottom = estimatePartBottomY(part);
     if (bottom < minY) minY = bottom;
   }
   return Number.isFinite(minY) && minY < 0 ? Number((-minY).toFixed(3)) : 0;

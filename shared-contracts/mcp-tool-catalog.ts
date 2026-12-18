@@ -39,8 +39,22 @@ export const MCP_TOOL_CATALOG: McpToolDoc[] = [
   { name: 'configure_camera', category: 'objects', summary: 'Set exact camera position, look-at target, and FOV.', params: 'position?, target?, fov?', example: { position: [3.2, 2.2, 4.5], target: [0, 1, 0], fov: 42 } },
 
   { name: 'list_object_parts', category: 'parts', summary: 'Inspect named parts (eyeL, earL, hairTop, clothes, tail, trunk, canopy).', params: 'objectId', example: { objectId: 'obj_123' } },
-  { name: 'customize_object_parts', category: 'parts', summary: 'Edit eyes, ears, clothes, cats, trees, or add/remove parts on any object.', params: 'objectId, partPatches?, addParts?, removePartNames?', example: { objectId: 'obj_123', partPatches: [{ name: 'eyeL', color: '#ec4899' }, { name: 'clothes', color: '#6366f1' }] } },
-  { name: 'build_custom_asset', category: 'parts', summary: 'Design & save a multi-part blueprint (with parent joints & optional motion).', params: 'name, category, parts[], defaultAnimation?, spawnInScene?', example: { name: 'Magic Staff', category: 'custom', parts: [{ name: 'rod', shape: 'cylinder', color: '#78350f', position: [0, 0.8, 0], scale: [0.1, 1.6, 0.1] }] } },
+  { name: 'customize_object_parts', category: 'parts', summary: 'Edit eyes, ears, clothes, cats, trees, or add/remove parts on any object. Patches and new parts accept the same parametric shapes and deform options as build_custom_asset.', params: 'objectId, partPatches?, addParts?, removePartNames?', example: { objectId: 'obj_123', partPatches: [{ name: 'eyeL', color: '#ec4899' }, { name: 'clothes', color: '#6366f1' }] } },
+  {
+    name: 'build_custom_asset',
+    category: 'parts',
+    summary: 'Design & save a multi-part blueprint (with parent joints & optional motion). Beyond primitives, a part can be a lathe (revolved [radius, y] profile), extrude (2D outline + depth), tube (spline path + radius, taper = end ratio) or mesh (raw triangles), and any part can add deform { twist, bend, noise, seed } for organic shapes. Tube paths and mesh vertices are relative to the part position.',
+    params: 'name, category, parts[], defaultAnimation?, spawnInScene?',
+    example: {
+      name: 'Ceramic Vase',
+      category: 'custom',
+      parts: [
+        { name: 'body', shape: 'lathe', profile: [[0.01, 0], [0.32, 0.02], [0.5, 0.35], [0.3, 0.75], [0.16, 0.95], [0.24, 1.05]], position: [0, 0.53, 0], color: '#e2e8f0' },
+        { name: 'handle', shape: 'tube', path: [[0.4, 0.8, 0], [0.7, 0.9, 0], [0.7, 0.5, 0], [0.45, 0.35, 0]], radius: 0.05, taper: 0.7, position: [0, 0, 0], color: '#cbd5e1' },
+        { name: 'rock', shape: 'dodecahedron', deform: { noise: 0.15, seed: 7 }, position: [1.2, 0.3, 0], scale: [0.6, 0.5, 0.6], color: '#78716c' },
+      ],
+    },
+  },
   { name: 'update_custom_asset', category: 'parts', summary: 'Modify parts, metadata, or defaultAnimation of a saved library asset.', params: 'assetId, name?, category?, parts[]?, defaultAnimation?', example: { assetId: 'asset_123', name: 'Updated Mascot' } },
   { name: 'list_custom_assets', category: 'parts', summary: 'List all saved custom multi-part blueprints in the shared library.', params: 'category?', example: { category: 'people' } },
   { name: 'get_custom_asset', category: 'parts', summary: 'Read full JSON blueprint (parts, parenting, transforms) by assetId.', params: 'assetId', example: { assetId: 'asset_123' } },

@@ -3,16 +3,20 @@ import { z } from 'zod';
 import { convertSceneObjectToBlueprint } from '../scene-engine/preset-blueprint-converter';
 import { ServerSceneStore } from '../server-core/scene-store';
 import { AssetBlueprintPart, CustomAssetDefinition, SceneObjectSpec, Vector3Tuple } from '../shared-contracts/scene-types';
-import { blueprintPartSchema, hexColorSchema, mcpJsonResult, positiveScaleSchema, vec3Schema } from './mcp-schemas';
+import {
+  PART_SHAPES, blueprintPartSchema, hexColorSchema, mcpJsonResult, partGeometryFields, positiveScaleSchema, vec3Schema,
+} from './mcp-schemas';
 
 const partPatchSchema = z.object({
   name: z.string().min(1).max(40).describe('Target part name e.g. eyeL, earL, hairTop, clothes, trunk, canopy, tail'),
   newName: z.string().min(1).max(40).optional(),
   parent: z.string().min(1).max(40).nullable().optional().describe('Parent joint name or null to detach to root'),
-  shape: z.enum(['box', 'sphere', 'cylinder', 'cone', 'torus', 'octahedron', 'dodecahedron', 'capsule']).optional(),
+  shape: z.enum(PART_SHAPES).optional(),
   position: vec3Schema.optional(),
   rotation: vec3Schema.optional(),
   scale: positiveScaleSchema.optional(),
+  taper: z.number().min(0.05).max(2).optional(),
+  ...partGeometryFields,
   color: hexColorSchema.optional(),
   roughness: z.number().min(0.05).max(1).optional(),
   metalness: z.number().min(0).max(1).optional(),
@@ -86,6 +90,15 @@ export function registerPartTools(server: McpServer, store: ServerSceneStore): v
           position: (patch.position as Vector3Tuple | undefined) ?? part.position,
           rotation: (patch.rotation as Vector3Tuple | undefined) ?? part.rotation,
           scale: (patch.scale as Vector3Tuple | undefined) ?? part.scale,
+          taper: patch.taper ?? part.taper,
+          profile: patch.profile ?? part.profile,
+          outline: patch.outline ?? part.outline,
+          depth: patch.depth ?? part.depth,
+          bevel: patch.bevel ?? part.bevel,
+          path: (patch.path as Vector3Tuple[] | undefined) ?? part.path,
+          radius: patch.radius ?? part.radius,
+          mesh: patch.mesh ?? part.mesh,
+          deform: patch.deform ?? part.deform,
           color: patch.color ?? part.color,
           roughness: patch.roughness ?? part.roughness,
           metalness: patch.metalness ?? part.metalness,

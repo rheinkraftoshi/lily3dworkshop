@@ -13,7 +13,26 @@ export type PresetCategory = 'people' | 'animals' | 'nature' | 'landscape' | 'sc
 export type CustomAssetCategory = 'people' | 'animals' | 'nature' | 'landscape' | 'scene-setting' | 'custom';
 
 export type BlueprintPartShape =
-  | 'box' | 'sphere' | 'cylinder' | 'cone' | 'torus' | 'octahedron' | 'dodecahedron' | 'capsule';
+  | 'box' | 'sphere' | 'cylinder' | 'cone' | 'torus' | 'octahedron' | 'dodecahedron' | 'capsule'
+  | 'lathe' | 'extrude' | 'tube' | 'mesh';
+
+/** Optional vertex deformation applied after a part's geometry is built. */
+export interface PartDeform {
+  /** Total twist around Y in radians across the part height. */
+  twist?: number;
+  /** Total bend in radians across the part height (curves toward +x when positive). */
+  bend?: number;
+  /** Surface roughness as a fraction of part size (0 to 0.5). */
+  noise?: number;
+  /** Seed for the noise pattern. */
+  seed?: number;
+}
+
+/** Raw triangle mesh for shape 'mesh'. Omit indices to treat positions as a triangle soup. */
+export interface PartMeshData {
+  positions: number[];
+  indices?: number[];
+}
 
 export interface AssetBlueprintPart {
   name?: string;
@@ -23,7 +42,24 @@ export interface AssetBlueprintPart {
   position: Vector3Tuple;
   rotation: Vector3Tuple;
   scale: Vector3Tuple;
+  /** Cylinder: top radius ratio. Tube: end radius ratio relative to the start. */
   taper?: number;
+  /** lathe: [radius, y] points listed bottom to top, revolved around the Y axis. */
+  profile?: Array<[number, number]>;
+  /** extrude: closed 2D polygon of [x, y] points. */
+  outline?: Array<[number, number]>;
+  /** extrude: thickness along Z. */
+  depth?: number;
+  /** extrude: bevel size. */
+  bevel?: number;
+  /** tube: spline control points, relative to the part position. */
+  path?: Vector3Tuple[];
+  /** tube: radius at the start of the path. */
+  radius?: number;
+  /** mesh: raw vertex and index data. */
+  mesh?: PartMeshData;
+  /** Optional twist, bend and noise applied to any shape. */
+  deform?: PartDeform;
   color: string;
   roughness: number;
   metalness: number;
