@@ -16,6 +16,8 @@ const claimTokenSchema = z.object({
   token: z.string().min(16).max(256),
 });
 
+const ASSET_ID_PATTERN = /^[A-Za-z0-9_-]{1,80}$/;
+
 export function attachWebSocketSync(
   httpServer: HttpServer,
   store: ServerSceneStore
@@ -106,6 +108,27 @@ export function createApiRouter(store: ServerSceneStore, auth: McpTokenGuard): R
       parsed.data.customAssets as CustomAssetDefinition[] | undefined
     );
     res.json(snapshot);
+  });
+
+  // Model files imported on the server (MCP import_asset); the browser downloads them from here.
+  router.get('/assets/:id', (req, res) => {
+    const id = String(req.params.id ?? '');
+    if (!ASSET_ID_PATTERN.test(id)) {
+      res.status(400).json({ error: 'Invalid asset id.' });
+      return;
+    }
+    const blob = store.importedBlobs.get(id);
+    if (!blob) {
+      res.status(404).json({ error: 'Imported asset not found.' });
+      return;
+    }
+    res.set({
+      'Content-Type': blob.contentType,
+      'Content-Length': String(blob.bytes.byteLength),
+      'Cache-Control': 'private, max-age=31536000, immutable',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    res.end(Buffer.from(blob.bytes.buffer, blob.bytes.byteOffset, blob.bytes.byteLength));
   });
 
   return router;

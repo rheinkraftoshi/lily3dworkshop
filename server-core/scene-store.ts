@@ -1,15 +1,18 @@
 import { createDefaultProjects } from '../project-store/default-studio-scene';
 import {
   CustomAssetDefinition,
+  ImportedAssetRecord,
   McpToolLogEntry,
   ProjectSpec,
   SceneSpec,
 } from '../shared-contracts/scene-types';
+import { ImportedAssetBlobStore } from './imported-asset-store';
 
 export interface WorkspaceSnapshot {
   projects: ProjectSpec[];
   activeProjectId: string;
   customAssets: CustomAssetDefinition[];
+  importedAssets: ImportedAssetRecord[];
   version: number;
   toolLog: McpToolLogEntry[];
 }
@@ -20,10 +23,14 @@ export class ServerSceneStore {
   private projects: ProjectSpec[];
   private activeProjectId: string;
   private customAssets: CustomAssetDefinition[] = [];
+  private importedAssets: ImportedAssetRecord[] = [];
   private version = 1;
   private hasMutated = false;
   private toolLog: McpToolLogEntry[] = [];
   private listeners = new Set<StoreListener>();
+
+  /** Model files imported on the server; served to the browser by GET /api/assets/:id. */
+  readonly importedBlobs = new ImportedAssetBlobStore();
 
   constructor() {
     const defaults = createDefaultProjects();
@@ -36,6 +43,7 @@ export class ServerSceneStore {
       projects: this.projects,
       activeProjectId: this.activeProjectId,
       customAssets: this.customAssets,
+      importedAssets: this.importedAssets,
       version: this.version,
       toolLog: this.toolLog,
     };
@@ -43,6 +51,10 @@ export class ServerSceneStore {
 
   getCustomAssets(): CustomAssetDefinition[] {
     return this.customAssets;
+  }
+
+  getImportedAssets(): ImportedAssetRecord[] {
+    return this.importedAssets;
   }
 
   getActiveProject(): ProjectSpec {
@@ -109,6 +121,24 @@ export class ServerSceneStore {
     this.hasMutated = true;
     this.emit(source);
     return true;
+  }
+
+  /**
+   * Stores an imported model file and announces its record. The bytes are saved before the
+   * update is broadcast, so a client that reacts to the snapshot can already download them.
+   */
+  registerImportedAsset(
+    record: ImportedAssetRecord,
+    bytes: Uint8Array,
+    contentType: string,
+    source: 'mcp' | 'client'
+  ): ImportedAssetRecord {
+    this.importedBlobs.set(record.id, bytes, contentType);
+    this.importedAssets = [record, ...this.importedAssets.filter((item) => item.id !== record.id)];
+    this.version += 1;
+    this.hasMutated = true;
+    this.emit(source);
+    return record;
   }
 
   mutateActiveScene(

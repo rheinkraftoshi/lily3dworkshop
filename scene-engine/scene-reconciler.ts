@@ -52,12 +52,17 @@ export function reconcileSceneObjects(
   for (const spec of sceneSpec.objects) {
     let mesh = meshMap.get(spec.id);
     const prev = specMap.get(spec.id);
-    const customRev =
-      spec.kind === 'custom-asset' && spec.customAssetId
-        ? `${spec.customAssetId}:${customAssets.get(spec.customAssetId)?.updatedAt ?? 'missing'}`
-        : '';
+    // A revision string per object: changes when its backing asset changes, which forces a rebuild.
+    // Imported models can arrive after their object (the server hands over the file later), so
+    // the object is rebuilt once when its model goes from pending to loaded.
+    let assetRev = '';
+    if (spec.kind === 'custom-asset' && spec.customAssetId) {
+      assetRev = `${spec.customAssetId}:${customAssets.get(spec.customAssetId)?.updatedAt ?? 'missing'}`;
+    } else if (spec.kind === 'imported-glb' && spec.importedAssetId) {
+      assetRev = `${spec.importedAssetId}:${importedModels.has(spec.importedAssetId) ? 'loaded' : 'pending'}`;
+    }
     const prevRev = assetRevMap.get(spec.id) ?? '';
-    const needsRebuild = !mesh || (prev && prev.kind !== spec.kind) || customRev !== prevRev;
+    const needsRebuild = !mesh || (prev && prev.kind !== spec.kind) || assetRev !== prevRev;
 
     if (needsRebuild) {
       if (mesh) {
@@ -67,7 +72,7 @@ export function reconcileSceneObjects(
       mesh = buildSceneObjectMesh(spec, importedModels, customAssets);
       objectsGroup.add(mesh);
       meshMap.set(spec.id, mesh);
-      assetRevMap.set(spec.id, customRev);
+      assetRevMap.set(spec.id, assetRev);
     } else if (mesh) {
       mesh.visible = spec.visible;
       mesh.position.set(...spec.position);

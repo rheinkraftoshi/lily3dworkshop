@@ -5,6 +5,7 @@ import { McpTokenGuard } from '../server-core/mcp-auth';
 import { ServerSceneStore } from '../server-core/scene-store';
 import { registerAnimationTools } from './mcp-animation-tools';
 import { registerAssetTools } from './mcp-asset-tools';
+import { registerImportTools } from './mcp-import-tools';
 import { registerLandscapeTools } from './mcp-landscape-tools';
 import { registerObjectTools } from './mcp-object-tools';
 import { registerPartTools } from './mcp-part-tools';
@@ -57,6 +58,7 @@ export function mountMcpEndpoint(
     registerObjectTools(mcpServer, store);
     registerPartTools(mcpServer, store);
     registerAssetTools(mcpServer, store);
+    registerImportTools(mcpServer, store);
     registerAnimationTools(mcpServer, store);
     registerLandscapeTools(mcpServer, store);
 
