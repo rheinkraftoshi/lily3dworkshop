@@ -11,7 +11,7 @@ import {
 import { RigidBodyEngine } from '../physics-sim/rigid-body-engine';
 import { ImportedModelBundle } from '../scene-engine/animation-presets';
 import { convertSceneObjectToBlueprint } from '../scene-engine/preset-blueprint-converter';
-import { importGltfFile } from '../asset-io/gltf-exchange';
+import { importGltfBuffer, importGltfFile } from '../asset-io/gltf-exchange';
 import { LeftDrawerTab } from './left-side-drawer';
 import { RightDrawerTab } from './right-side-drawer';
 import { useServerSync } from './use-server-sync';
@@ -37,10 +37,14 @@ export function useStudioState() {
   const [rightTab, setRightTab] = useState<RightDrawerTab>('controls');
   const [physicsRunning, setPhysicsRunning] = useState(false);
   const [importedAssets, setImportedAssets] = useState<ImportedAssetRecord[]>([]);
+  // Bumped whenever a model arrives from the server so the viewport rebuilds objects waiting on it.
+  const [importedRevision, setImportedRevision] = useState(0);
   const [previewSession, setPreviewSession] = useState<PreviewSession | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const importedModelsRef = useRef<Map<string, ImportedModelBundle>>(new Map());
+  const loadingImportsRef = useRef<Set<string>>(new Set());
+  const failedImportsRef = useRef<Set<string>>(new Set());
   const physicsRef = useRef<RigidBodyEngine>(new RigidBodyEngine());
   const activeProject = projects.find((p) => p.id === activeProjectId) ?? projects[0];
   const storedScene = activeProject.scenes.find((s) => s.id === activeProject.activeSceneId) ?? activeProject.scenes[0];
@@ -58,9 +62,37 @@ export function useStudioState() {
     }, []
   );
 
+  // Downloads models that were imported on the server (MCP import_asset) and parses them locally.
+  const loadServerImportedAssets = useCallback((records: ImportedAssetRecord[]) => {
+    for (const record of records) {
+      const id = record.id;
+      if (importedModelsRef.current.has(id) || loadingImportsRef.current.has(id) || failedImportsRef.current.has(id)) continue;
+      loadingImportsRef.current.add(id);
+      void (async () => {
+        try {
+          const res = await fetch(`/api/assets/${encodeURIComponent(id)}`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const buffer = await res.arrayBuffer();
+          const fileName = `${record.name}.${record.format === 'gltf' ? 'gltf' : 'glb'}`;
+          const parsed = await importGltfBuffer(buffer, fileName, record.byteLength);
+          importedModelsRef.current.set(id, { group: parsed.group, animations: parsed.animations });
+          setImportedAssets((prev) => (prev.some((a) => a.id === id) ? prev : [record, ...prev]));
+          setImportedRevision((n) => n + 1);
+        } catch {
+          failedImportsRef.current.add(id);
+          showNotice(`Could not load imported asset "${record.name}".`);
+        } finally {
+          loadingImportsRef.current.delete(id);
+        }
+      })();
+    }
+  }, [showNotice]);
+
   const serverSync = useServerSync({
     projects, activeProjectId, customAssets, readOnlyMode,
-    onApplyRemoteWorkspace: applyRemoteWorkspace, onRemoteNotice: showNotice,
+    onApplyRemoteWorkspace: applyRemoteWorkspace,
+    onApplyRemoteImportedAssets: loadServerImportedAssets,
+    onRemoteNotice: showNotice,
   });
 
   useEffect(() => { saveProjectsToStorage(projects, activeProjectId); }, [projects, activeProjectId]);
@@ -182,7 +214,7 @@ export function useStudioState() {
     previewOverride, setPreviewOverride, selectedObjectId, setSelectedObjectId,
     transformMode, setTransformMode, leftDrawerOpen, setLeftDrawerOpen, leftTab, setLeftTab,
     rightDrawerOpen, setRightDrawerOpen, rightTab, setRightTab, physicsRunning, setPhysicsRunning,
-    importedAssets, previewSession, setPreviewSession, notice, showNotice, importedModelsRef,
+    importedAssets, importedRevision, previewSession, setPreviewSession, notice, showNotice, importedModelsRef,
     physicsRef, updateActiveScene, handleAddPrimitive, handleAddCustomAsset, handleEditCustomAsset,
     handleCustomizeObject, handleSaveCustomAsset, handleSaveDefaultAnimation, handleDeleteCustomAsset,
     handleImportFile, serverSync,
