@@ -75,7 +75,7 @@ export function useStudioState() {
           const buffer = await res.arrayBuffer();
           const fileName = `${record.name}.${record.format === 'gltf' ? 'gltf' : 'glb'}`;
           const parsed = await importGltfBuffer(buffer, fileName, record.byteLength);
-          importedModelsRef.current.set(id, { group: parsed.group, animations: parsed.animations });
+          importedModelsRef.current.set(id, { group: parsed.group, animations: parsed.animations, vrm: parsed.vrm });
           setImportedAssets((prev) => (prev.some((a) => a.id === id) ? prev : [record, ...prev]));
           setImportedRevision((n) => n + 1);
         } catch {
@@ -193,7 +193,7 @@ export function useStudioState() {
   const handleImportFile = async (file: File) => {
     try {
       const parsed = await importGltfFile(file);
-      importedModelsRef.current.set(parsed.record.id, { group: parsed.group, animations: parsed.animations });
+      importedModelsRef.current.set(parsed.record.id, { group: parsed.group, animations: parsed.animations, vrm: parsed.vrm });
       setImportedAssets((prev) => [parsed.record, ...prev]);
       const obj = createObjectSpec('imported-glb', activeScene.objects.length + 1, {
         name: parsed.record.name, importedAssetId: parsed.record.id, position: [0, 0, 0],
@@ -203,13 +203,13 @@ export function useStudioState() {
       });
       updateActiveScene((s) => ({ ...s, objects: [...s.objects, obj] }));
       setSelectedObjectId(obj.id);
-      showNotice(`Imported ${file.name}${parsed.animations.length ? ` (${parsed.animations.length} clips)` : ''}`);
+      showNotice(`Imported ${file.name}${parsed.animations.length ? ` (${parsed.animations.length} clips)` : ''}${parsed.vrm ? ' (VRM)' : ''}`);
     } catch (err) {
       showNotice(err instanceof Error ? err.message : 'Failed to import asset.');
     }
   };
   return {
-    projects, setProjects, activeProjectId, setActiveProjectId, customAssets,
+    projects, setProjects, activeProjectId, setActiveProjectId, customAssets, setCustomAssets,
     editingAssetId, setEditingAssetId, activeProject, activeScene, readOnlyMode,
     previewOverride, setPreviewOverride, selectedObjectId, setSelectedObjectId,
     transformMode, setTransformMode, leftDrawerOpen, setLeftDrawerOpen, leftTab, setLeftTab,

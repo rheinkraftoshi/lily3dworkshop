@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { VRM } from '@pixiv/three-vrm';
 import { ObjectAnimationSpec, SceneObjectSpec } from '../shared-contracts/scene-types';
 import { ImportedModelBundle, compileObjectAnimationClip } from './animation-presets';
 
@@ -48,6 +49,8 @@ export class SceneAnimationManager {
   private readonly entries = new Map<string, ActiveMixerEntry>();
   private playing = false;
   private currentTime = 0;
+  /** VRMs that are on screen right now; only these get spring-bone and expression updates. */
+  private activeVrms: VRM[] = [];
 
   isPlaying(): boolean {
     return this.playing && this.entries.size > 0;
@@ -61,8 +64,6 @@ export class SceneAnimationManager {
     return max;
   }
 
-  private importedModels: Map<string, ImportedModelBundle> = new Map();
-
   syncObjects(
     specs: Iterable<SceneObjectSpec>,
     meshMap: Map<string, THREE.Object3D>,
@@ -70,13 +71,17 @@ export class SceneAnimationManager {
     playing: boolean,
     seekTime?: number
   ): void {
-    this.importedModels = importedModels;
     const activeIds = new Set<string>();
+    const visibleVrms: VRM[] = [];
     for (const spec of specs) {
       activeIds.add(spec.id);
       const wrapper = meshMap.get(spec.id);
       const anim = spec.animation;
       const existing = this.entries.get(spec.id);
+
+      const vrm = spec.importedAssetId ? importedModels.get(spec.importedAssetId)?.vrm : undefined;
+      if (vrm && wrapper && wrapper.getObjectByProperty('uuid', vrm.scene.uuid)) visibleVrms.push(vrm);
+
       if (!wrapper || !anim || !anim.enabled || anim.preset === 'none') {
         if (existing) {
           existing.mixer.stopAllAction();
@@ -132,6 +137,7 @@ export class SceneAnimationManager {
       }
     }
 
+    this.activeVrms = visibleVrms;
     this.playing = playing;
     if (!playing && typeof seekTime === 'number' && Math.abs(seekTime - this.currentTime) > 0.001) {
       this.seekTime(seekTime);
@@ -145,18 +151,19 @@ export class SceneAnimationManager {
     }
   }
 
+  /** Returns true while something needs another frame (an animation is playing or a VRM is on screen). */
   update(dt: number): boolean {
-    // Always update VRM spring bones for imported VRM avatars in scene
-    for (const bundle of this.importedModels.values()) {
-      bundle.vrm?.update(dt);
+    let animating = false;
+    if (this.playing && this.entries.size > 0) {
+      this.currentTime += dt;
+      for (const entry of this.entries.values()) {
+        entry.mixer.update(dt);
+      }
+      animating = true;
     }
-
-    if (!this.playing || this.entries.size === 0) return false;
-    this.currentTime += dt;
-    for (const entry of this.entries.values()) {
-      entry.mixer.update(dt);
-    }
-    return true;
+    // After the mixer, so spring bones react to this frame's pose.
+    for (const vrm of this.activeVrms) vrm.update(dt);
+    return animating || this.activeVrms.length > 0;
   }
 
   dispose(): void {
@@ -164,5 +171,6 @@ export class SceneAnimationManager {
       entry.mixer.stopAllAction();
     }
     this.entries.clear();
+    this.activeVrms = [];
   }
 }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { VRMLoaderPlugin, VRM } from '@pixiv/three-vrm';
+import { VRMLoaderPlugin, VRMUtils, VRM } from '@pixiv/three-vrm';
 import { ImportedAssetRecord, SceneSpec } from '../shared-contracts/scene-types';
 
 export interface ParsedGltfAsset {
@@ -24,8 +24,11 @@ export async function importGltfFile(file: File): Promise<ParsedGltfAsset> {
 }
 
 /**
- * Parses GLB/glTF/VRM bytes into a normalized, ground-aligned model.
- * Used for files picked in the browser and for assets the server imported over MCP.
+ * Parses GLB/glTF/VRM bytes. Used for files picked in the browser and for assets the server
+ * imported over MCP.
+ *
+ * A VRM keeps its real-world scale and its VRM object (spring bones, expressions); other models
+ * are normalized to about 2 units tall and set on the ground.
  */
 export async function importGltfBuffer(
   buffer: ArrayBuffer,
@@ -40,13 +43,29 @@ export async function importGltfBuffer(
     loader.parse(buffer, '', resolve, reject);
   });
 
-  const root = gltf.scene;
   const animations = (gltf.animations ?? []).map((clip) => clip.clone());
+  const id = `asset_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+  const record: ImportedAssetRecord = {
+    id,
+    name: fileName.replace(/\.(glb|gltf|vrm)$/i, ''),
+    byteLength,
+    format: lower.endsWith('.vrm') ? 'glb' : (lower.endsWith('.glb') ? 'glb' : 'gltf'),
+    addedAt: new Date().toISOString(),
+    clipNames: animations.map((c, idx) => c.name || `Clip ${idx + 1}`),
+  };
+
   const vrm = gltf.userData?.vrm as VRM | undefined;
   if (vrm) {
-    vrm.scene.rotation.y = Math.PI;
+    // VRM 0.x models face -Z; this turns them to +Z and leaves VRM 1.0 models as they are.
+    VRMUtils.rotateVRM0(vrm);
+    // Skinned meshes are often culled wrongly when their bounding volume is the bind pose.
+    vrm.scene.traverse((node) => { node.frustumCulled = false; });
+    const vrmWrapper = new THREE.Group();
+    vrmWrapper.add(vrm.scene);
+    return { record, group: vrmWrapper, animations, vrm };
   }
 
+  const root = gltf.scene;
   const box = new THREE.Box3().setFromObject(root);
   const size = box.getSize(new THREE.Vector3());
   const center = box.getCenter(new THREE.Vector3());
@@ -58,20 +77,7 @@ export async function importGltfBuffer(
   root.position.set(-center.x * scaleFactor, -box.min.y * scaleFactor, -center.z * scaleFactor);
   wrapper.add(root);
 
-  const id = `asset_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
-  return {
-    record: {
-      id,
-      name: fileName.replace(/\.(glb|gltf|vrm)$/i, ''),
-      byteLength,
-      format: lower.endsWith('.vrm') ? 'glb' : (lower.endsWith('.glb') ? 'glb' : 'gltf'),
-      addedAt: new Date().toISOString(),
-      clipNames: animations.map((c, idx) => c.name || `Clip ${idx + 1}`),
-    },
-    group: wrapper,
-    animations,
-    vrm,
-  };
+  return { record, group: wrapper, animations };
 }
 
 function triggerDownload(blob: Blob, filename: string): void {
