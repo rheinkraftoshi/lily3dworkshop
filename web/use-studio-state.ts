@@ -209,7 +209,7 @@ export function useStudioState() {
     }
   };
   return {
-    projects, setProjects, activeProjectId, setActiveProjectId, customAssets,
+    projects, setProjects, activeProjectId, setActiveProjectId, customAssets, setCustomAssets,
     editingAssetId, setEditingAssetId, activeProject, activeScene, readOnlyMode,
     previewOverride, setPreviewOverride, selectedObjectId, setSelectedObjectId,
     transformMode, setTransformMode, leftDrawerOpen, setLeftDrawerOpen, leftTab, setLeftTab,
