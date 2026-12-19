@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CustomAssetDefinition,
+  ImportedAssetRecord,
   McpAuthStatus,
   McpToolLogEntry,
   ProjectSpec,
@@ -10,6 +11,7 @@ interface WorkspaceSnapshot {
   projects: ProjectSpec[];
   activeProjectId: string;
   customAssets?: CustomAssetDefinition[];
+  importedAssets?: ImportedAssetRecord[];
   version: number;
   toolLog: McpToolLogEntry[];
 }
@@ -24,7 +26,23 @@ interface UseServerSyncOptions {
     activeProjectId: string,
     customAssets: CustomAssetDefinition[]
   ) => void;
+  /** Called with the server-imported models that scenes in the snapshot actually use. */
+  onApplyRemoteImportedAssets: (records: ImportedAssetRecord[]) => void;
   onRemoteNotice: (message: string) => void;
+}
+
+function referencedImportedAssets(snapshot: WorkspaceSnapshot): ImportedAssetRecord[] {
+  const records = snapshot.importedAssets ?? [];
+  if (records.length === 0) return records;
+  const used = new Set<string>();
+  for (const project of snapshot.projects) {
+    for (const scene of project.scenes) {
+      for (const obj of scene.objects) {
+        if (obj.importedAssetId) used.add(obj.importedAssetId);
+      }
+    }
+  }
+  return records.filter((record) => used.has(record.id));
 }
 
 export function useServerSync({
@@ -33,6 +51,7 @@ export function useServerSync({
   customAssets,
   readOnlyMode,
   onApplyRemoteWorkspace,
+  onApplyRemoteImportedAssets,
   onRemoteNotice,
 }: UseServerSyncOptions) {
   const [syncConnected, setSyncConnected] = useState(false);
@@ -105,6 +124,7 @@ export function useServerSync({
               msg.snapshot.activeProjectId,
               msg.snapshot.customAssets ?? []
             );
+            onApplyRemoteImportedAssets(referencedImportedAssets(msg.snapshot));
             window.setTimeout(() => {
               applyingRemoteRef.current = false;
             }, 0);
@@ -131,7 +151,7 @@ export function useServerSync({
       window.clearTimeout(reconnectTimer);
       wsRef.current?.close();
     };
-  }, [onApplyRemoteWorkspace, onRemoteNotice]);
+  }, [onApplyRemoteWorkspace, onApplyRemoteImportedAssets, onRemoteNotice]);
 
   useEffect(() => {
     if (readOnlyMode || applyingRemoteRef.current) return;

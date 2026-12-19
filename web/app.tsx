@@ -48,7 +48,7 @@ export function App() {
     );
     const nextParts = viewportRef.current?.getAnimatableParts(studio.selectedObjectId) ?? [];
     setSelectedPartNames((prev) => (prev.join(',') === nextParts.join(',') ? prev : nextParts));
-  }, [studio.activeScene, studio.selectedObjectId, studio.transformMode, studio.readOnlyMode, studio.customAssets]);
+  }, [studio.activeScene, studio.selectedObjectId, studio.transformMode, studio.readOnlyMode, studio.customAssets, studio.importedRevision]);
 
   const { handleExportGltf, handleExportVrm } = useStudioExports({
     viewportRef,
