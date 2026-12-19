@@ -136,6 +136,20 @@ export class ViewportController {
       else done();
     });
   };
+
+  /** Pushes each imported VRM object's saved expression weights onto its live VRM. */
+  private applyVrmExpressions(specs: SceneObjectSpec[]): void {
+    for (const spec of specs) {
+      const vrm = spec.importedAssetId ? this.importedModels.get(spec.importedAssetId)?.vrm : undefined;
+      const wrapper = this.meshMap.get(spec.id);
+      const manager = vrm?.expressionManager;
+      if (!vrm || !manager || !wrapper || !wrapper.getObjectByProperty('uuid', vrm.scene.uuid)) continue;
+      for (const [name, weight] of Object.entries(spec.vrmExpressions ?? {})) {
+        if (manager.getExpression(name)) manager.setValue(name, THREE.MathUtils.clamp(weight, 0, 1));
+      }
+    }
+  }
+
   syncScene(
     sceneSpec: SceneSpec, selectedId: string | null, mode: TransformMode,
     readOnly: boolean, customAssets: CustomAssetDefinition[] = []
@@ -147,6 +161,7 @@ export class ViewportController {
       sceneSpec, this.objectsGroup, this.meshMap, this.specMap, this.importedModels,
       customMap, this.assetRevMap, this.transformControls, selectedId, mode, readOnly
     );
+    this.applyVrmExpressions(sceneSpec.objects);
     this.animManager.syncObjects(
       sceneSpec.objects, this.meshMap, this.importedModels,
       Boolean(sceneSpec.animationPlaying), sceneSpec.animationTime
