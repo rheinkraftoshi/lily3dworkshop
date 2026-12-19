@@ -159,6 +159,8 @@ export interface SceneObjectSpec {
   importedAssetId?: string;
   customAssetId?: string;
   animation?: ObjectAnimationSpec;
+  /** Imported VRM only: expression weights (0 to 1) by VRM expression name, e.g. happy, blink, aa. */
+  vrmExpressions?: Record<string, number>;
 }
 
 export type LightingPreset = 'studio-neutral' | 'warm-daylight' | 'night-rim';
