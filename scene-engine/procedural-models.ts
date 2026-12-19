@@ -17,6 +17,7 @@ import {
 } from './landscape-setting-builders';
 import { createCustomAssetAssembly } from './custom-asset-builder';
 import { CHARACTER_WORLD_BLUEPRINTS } from './anime-chibi-blueprints';
+import { createImportedInstance } from './imported-instance';
 
 export function createPbrMaterial(spec: MaterialSpec): THREE.MeshPhysicalMaterial {
   const isTranslucent = spec.opacity < 0.99;
@@ -130,7 +131,7 @@ export function buildSceneObjectMesh(
 
   if (spec.kind === 'imported-glb') {
     const cached = spec.importedAssetId ? importedModels.get(spec.importedAssetId) : undefined;
-    inner = cached ? cached.group.clone(true) : new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), material);
+    inner = cached ? createImportedInstance(cached) : new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), material);
   } else if (spec.kind === 'custom-asset') {
     const asset = spec.customAssetId ? customAssets?.get(spec.customAssetId) : undefined;
     inner = createCustomAssetAssembly(asset);
