@@ -1,10 +1,12 @@
 import { Film, Wrench } from 'lucide-react';
-import { SceneObjectSpec, Vector3Tuple } from '../shared-contracts/scene-types';
+import { SceneObjectSpec, Vector3Tuple, VrmMaterialSlot } from '../shared-contracts/scene-types';
 import { InspectorMaterialPhysics } from './inspector-material-physics';
 import { InspectorVrmExpressions } from './inspector-vrm-expressions';
+import { InspectorVrmMaterials } from './inspector-vrm-materials';
 
 interface DrawerInspectorProps {
   object: SceneObjectSpec | null;
+  vrmMaterials?: VrmMaterialSlot[];
   onUpdateObject: (updated: SceneObjectSpec) => void;
   onOpenAnimate?: () => void;
   onCustomizeObject?: (object: SceneObjectSpec) => void;
@@ -14,6 +16,7 @@ const AXES = ['X', 'Y', 'Z'] as const;
 
 export function DrawerInspector({
   object,
+  vrmMaterials = [],
   onUpdateObject,
   onOpenAnimate,
   onCustomizeObject,
@@ -103,6 +106,7 @@ export function DrawerInspector({
       </div>
 
       <InspectorMaterialPhysics object={object} onUpdateObject={onUpdateObject} />
+      <InspectorVrmMaterials object={object} slots={vrmMaterials} onUpdateObject={onUpdateObject} />
       <InspectorVrmExpressions object={object} onUpdateObject={onUpdateObject} />
     </div>
   );

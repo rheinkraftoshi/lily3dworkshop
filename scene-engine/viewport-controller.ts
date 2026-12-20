@@ -16,6 +16,7 @@ import {
   bakeObjectPresetKeyframes, collectExportAnimationClips, ImportedModelBundle, listAnimatableParts,
 } from './animation-presets';
 import { reconcileSceneObjects } from './scene-reconciler';
+import { applyVrmMaterialColors } from './vrm-materials';
 
 export interface ViewportCallbacks {
   onSelectObject: (objectId: string | null) => void;
@@ -137,13 +138,17 @@ export class ViewportController {
     });
   };
 
-  /** Pushes each imported VRM object's saved expression weights onto its live VRM. */
-  private applyVrmExpressions(specs: SceneObjectSpec[]): void {
+  /** Pushes each imported VRM object's saved material tints and expression weights onto its live VRM. */
+  private applyVrmCustomization(specs: SceneObjectSpec[]): void {
     for (const spec of specs) {
       const vrm = spec.importedAssetId ? this.importedModels.get(spec.importedAssetId)?.vrm : undefined;
       const wrapper = this.meshMap.get(spec.id);
-      const manager = vrm?.expressionManager;
-      if (!vrm || !manager || !wrapper || !wrapper.getObjectByProperty('uuid', vrm.scene.uuid)) continue;
+      if (!vrm || !wrapper || !wrapper.getObjectByProperty('uuid', vrm.scene.uuid)) continue;
+
+      applyVrmMaterialColors(vrm, spec.vrmMaterialColors);
+
+      const manager = vrm.expressionManager;
+      if (!manager) continue;
       for (const [name, weight] of Object.entries(spec.vrmExpressions ?? {})) {
         if (manager.getExpression(name)) manager.setValue(name, THREE.MathUtils.clamp(weight, 0, 1));
       }
@@ -161,7 +166,7 @@ export class ViewportController {
       sceneSpec, this.objectsGroup, this.meshMap, this.specMap, this.importedModels,
       customMap, this.assetRevMap, this.transformControls, selectedId, mode, readOnly
     );
-    this.applyVrmExpressions(sceneSpec.objects);
+    this.applyVrmCustomization(sceneSpec.objects);
     this.animManager.syncObjects(
       sceneSpec.objects, this.meshMap, this.importedModels,
       Boolean(sceneSpec.animationPlaying), sceneSpec.animationTime
