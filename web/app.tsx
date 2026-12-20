@@ -19,9 +19,11 @@ export function App() {
   const [selectedPartNames, setSelectedPartNames] = useState<string[]>([]);
 
   const selectedObject = studio.activeScene.objects.find((o) => o.id === studio.selectedObjectId) ?? null;
-  const embeddedClipNames = selectedObject?.importedAssetId
-    ? (studio.importedAssets.find((a) => a.id === selectedObject.importedAssetId)?.clipNames ?? [])
-    : [];
+  const selectedImportedAsset = selectedObject?.importedAssetId
+    ? studio.importedAssets.find((a) => a.id === selectedObject.importedAssetId)
+    : undefined;
+  const embeddedClipNames = selectedImportedAsset?.clipNames ?? [];
+  const vrmMaterials = selectedImportedAsset?.vrmMaterials ?? [];
 
   useEffect(() => {
     const mount = canvasMountRef.current;
@@ -53,7 +55,9 @@ export function App() {
   const { handleExportGltf, handleExportVrm } = useStudioExports({
     viewportRef,
     sceneName: studio.activeScene.name,
-    selectedObjectId: studio.selectedObjectId,
+    selectedObject,
+    importedModelsRef: studio.importedModelsRef,
+    importedSourcesRef: studio.importedSourcesRef,
     showNotice: studio.showNotice,
   });
 
@@ -152,6 +156,7 @@ export function App() {
         open={studio.rightDrawerOpen} activeTab={studio.rightTab} readOnlyMode={studio.readOnlyMode}
         activeScene={studio.activeScene} selectedObject={selectedObject}
         selectedPartNames={selectedPartNames} embeddedClipNames={embeddedClipNames}
+        vrmMaterials={vrmMaterials}
         customAssets={studio.customAssets} editingAssetId={studio.editingAssetId}
         transformMode={studio.transformMode} physicsRunning={studio.physicsRunning}
         animationPlaying={Boolean(studio.activeScene.animationPlaying)}

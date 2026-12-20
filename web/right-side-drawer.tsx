@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import {
   CameraPreset, CustomAssetDefinition, LightingPreset, McpAuthStatus, McpToolLogEntry,
-  ObjectAnimationSpec, PreviewSession, SceneObjectSpec, SceneSpec, TransformMode,
+  ObjectAnimationSpec, PreviewSession, SceneObjectSpec, SceneSpec, TransformMode, VrmMaterialSlot,
 } from '../shared-contracts/scene-types';
 import { DrawerInspector } from './drawer-inspector';
 import { DrawerMcp } from './drawer-mcp-preview';
@@ -21,6 +21,7 @@ interface RightSideDrawerProps {
   selectedObject: SceneObjectSpec | null;
   selectedPartNames: string[];
   embeddedClipNames: string[];
+  vrmMaterials: VrmMaterialSlot[];
   customAssets: CustomAssetDefinition[];
   editingAssetId: string | null;
   transformMode: TransformMode;
@@ -163,6 +164,7 @@ export function RightSideDrawer(props: RightSideDrawerProps) {
         {props.activeTab === 'inspector' && (
           <DrawerInspector
             object={props.selectedObject}
+            vrmMaterials={props.vrmMaterials}
             onUpdateObject={props.onUpdateObject}
             onOpenAnimate={() => props.onSelectTab('animate')}
             onCustomizeObject={props.onCustomizeObject}
