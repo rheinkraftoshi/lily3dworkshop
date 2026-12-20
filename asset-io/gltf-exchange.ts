@@ -3,12 +3,15 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { VRMLoaderPlugin, VRMUtils, VRM } from '@pixiv/three-vrm';
 import { ImportedAssetRecord, SceneSpec } from '../shared-contracts/scene-types';
+import { listVrmMaterialSlots } from '../scene-engine/vrm-materials';
 
 export interface ParsedGltfAsset {
   record: ImportedAssetRecord;
   group: THREE.Group;
   animations: THREE.AnimationClip[];
   vrm?: VRM;
+  /** The file as imported (VRM only), kept so the model can be exported with its edits. */
+  source?: ArrayBuffer;
 }
 
 export async function importGltfFile(file: File): Promise<ParsedGltfAsset> {
@@ -60,9 +63,10 @@ export async function importGltfBuffer(
     VRMUtils.rotateVRM0(vrm);
     // Skinned meshes are often culled wrongly when their bounding volume is the bind pose.
     vrm.scene.traverse((node) => { node.frustumCulled = false; });
+    record.vrmMaterials = listVrmMaterialSlots(vrm);
     const vrmWrapper = new THREE.Group();
     vrmWrapper.add(vrm.scene);
-    return { record, group: vrmWrapper, animations, vrm };
+    return { record, group: vrmWrapper, animations, vrm, source: buffer };
   }
 
   const root = gltf.scene;
@@ -78,6 +82,18 @@ export async function importGltfBuffer(
   wrapper.add(root);
 
   return { record, group: wrapper, animations };
+}
+
+export function downloadBytes(bytes: Uint8Array, filename: string, mimeType: string): void {
+  const blob = new Blob([new Uint8Array(bytes)], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  URL.revokeObjectURL(url);
 }
 
 function triggerDownload(blob: Blob, filename: string): void {
@@ -109,82 +125,6 @@ export async function exportGroupToGltf(
     triggerDownload(new Blob([text], { type: 'model/gltf+json' }), `${filename}.gltf`);
   }
 }
-
-export async function exportAssetAsVrm(
-  group: THREE.Object3D,
-  filename = 'avatar-asset',
-  animations: THREE.AnimationClip[] = [],
-  isHumanoid = true
-): Promise<void> {
-  const exporter = new GLTFExporter();
-  const jsonResult = await new Promise<Record<string, unknown>>((resolve, reject) => {
-    exporter.parse(
-      group,
-      (res) => resolve(res as Record<string, unknown>),
-      (err) => reject(err),
-      { binary: false, animations }
-    );
-  });
-
-  const vrmMeta = {
-    specVersion: '1.0',
-    meta: {
-      name: filename,
-      version: '1.0',
-      author: 'AI Studio Anime Workshop',
-      allowRedistribution: true,
-      commercialUsage: 'Allowed',
-      isHumanoid,
-    },
-    humanoid: isHumanoid ? {
-      humanBones: {
-        hips: { bone: 'hips' },
-        spine: { bone: 'spine' },
-        chest: { bone: 'chest' },
-        neck: { bone: 'neck' },
-        head: { bone: 'head' },
-        leftUpperArm: { bone: 'leftUpperArm' },
-        rightUpperArm: { bone: 'rightUpperArm' },
-        leftLowerArm: { bone: 'leftLowerArm' },
-        rightLowerArm: { bone: 'rightLowerArm' },
-        leftHand: { bone: 'leftHand' },
-        rightHand: { bone: 'rightHand' },
-        leftUpperLeg: { bone: 'leftUpperLeg' },
-        rightUpperLeg: { bone: 'rightUpperLeg' },
-        leftLowerLeg: { bone: 'leftLowerLeg' },
-        rightLowerLeg: { bone: 'rightLowerLeg' },
-        leftFoot: { bone: 'leftFoot' },
-        rightFoot: { bone: 'rightFoot' },
-      },
-    } : undefined,
-    expressions: {
-      preset: {
-        happy: { hint: 'joy', isBinary: false },
-        angry: { hint: 'angry', isBinary: false },
-        sad: { hint: 'sorrow', isBinary: false },
-        relaxed: { hint: 'fun', isBinary: false },
-        surprised: { hint: 'surprised', isBinary: false },
-      },
-    },
-  };
-  jsonResult.extensions = {
-    ...(jsonResult.extensions as Record<string, unknown> || {}),
-    VRMC_vrm: vrmMeta,
-  };
-
-  const binaryResult = await new Promise<ArrayBuffer>((resolve, reject) => {
-    exporter.parse(
-      group,
-      (res) => resolve(res as ArrayBuffer),
-      (err) => reject(err),
-      { binary: true, animations }
-    );
-  });
-
-  const blob = new Blob([binaryResult], { type: 'model/gltf-binary' });
-  triggerDownload(blob, `${filename.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.vrm`);
-}
-
 
 export function exportSceneJson(scene: SceneSpec): void {
   const safeName = scene.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'scene';

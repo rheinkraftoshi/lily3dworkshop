@@ -161,6 +161,8 @@ export interface SceneObjectSpec {
   animation?: ObjectAnimationSpec;
   /** Imported VRM only: expression weights (0 to 1) by VRM expression name, e.g. happy, blink, aa. */
   vrmExpressions?: Record<string, number>;
+  /** Imported VRM only: tint (#rrggbb) by material name. Materials without an entry keep the file's colors. */
+  vrmMaterialColors?: Record<string, string>;
 }
 
 export type LightingPreset = 'studio-neutral' | 'warm-daylight' | 'night-rim';
@@ -213,6 +215,12 @@ export interface PreviewSession {
 
 export type TransformMode = 'translate' | 'rotate' | 'scale';
 
+/** A named VRM material that can be tinted, with its original base color as sRGB hex. */
+export interface VrmMaterialSlot {
+  name: string;
+  color: string;
+}
+
 export interface ImportedAssetRecord {
   id: string;
   name: string;
@@ -220,6 +228,8 @@ export interface ImportedAssetRecord {
   format: 'glb' | 'gltf';
   addedAt: string;
   clipNames?: string[];
+  /** VRM models only; filled in by the browser after parsing. */
+  vrmMaterials?: VrmMaterialSlot[];
 }
 
 export interface McpToolLogEntry {
