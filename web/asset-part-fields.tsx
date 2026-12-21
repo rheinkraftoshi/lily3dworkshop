@@ -1,4 +1,5 @@
 import { AssetBlueprintPart, BlueprintPartShape, Vector3Tuple } from '../shared-contracts/scene-types';
+import { DeformFields, ShapeDataFields, shapeSeed } from './part-shape-fields';
 
 interface AssetPartFieldsProps {
   part: AssetBlueprintPart;
@@ -8,6 +9,7 @@ interface AssetPartFieldsProps {
 
 const SHAPES: BlueprintPartShape[] = [
   'box', 'sphere', 'cylinder', 'cone', 'torus', 'octahedron', 'dodecahedron', 'capsule',
+  'lathe', 'extrude', 'tube', 'mesh',
 ];
 const AXES = ['X', 'Y', 'Z'] as const;
 
@@ -35,7 +37,10 @@ export function AssetPartFields({ part, jointNames, onChange }: AssetPartFieldsP
           <span className="text-[11px] text-slate-400">Shape</span>
           <select
             value={part.shape}
-            onChange={(e) => onChange({ ...part, shape: e.target.value as BlueprintPartShape })}
+            onChange={(e) => {
+              const shape = e.target.value as BlueprintPartShape;
+              onChange({ ...part, ...shapeSeed(shape, part), shape });
+            }}
             className="w-full px-2 py-1.5 text-xs bg-[#0e1219] border border-[#283040] rounded-lg text-slate-100 capitalize"
           >
             {SHAPES.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -71,6 +76,8 @@ export function AssetPartFields({ part, jointNames, onChange }: AssetPartFieldsP
         </label>
       )}
 
+      <ShapeDataFields part={part} onChange={onChange} />
+
       {(['position', 'rotation', 'scale'] as const).map((field) => (
         <div key={field} className="space-y-1">
           <span className="text-[11px] text-slate-400 capitalize">{field}</span>
@@ -89,6 +96,8 @@ export function AssetPartFields({ part, jointNames, onChange }: AssetPartFieldsP
           </div>
         </div>
       ))}
+
+      <DeformFields part={part} onChange={onChange} />
 
       <div className="flex items-center justify-between gap-3 pt-1">
         <label className="flex items-center gap-2 text-xs text-slate-300">
