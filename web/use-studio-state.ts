@@ -43,6 +43,8 @@ export function useStudioState() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const importedModelsRef = useRef<Map<string, ImportedModelBundle>>(new Map());
+  // Original files of imported VRM models, kept so they can be exported with their edits.
+  const importedSourcesRef = useRef<Map<string, ArrayBuffer>>(new Map());
   const loadingImportsRef = useRef<Set<string>>(new Set());
   const failedImportsRef = useRef<Set<string>>(new Set());
   const physicsRef = useRef<RigidBodyEngine>(new RigidBodyEngine());
@@ -76,7 +78,11 @@ export function useStudioState() {
           const fileName = `${record.name}.${record.format === 'gltf' ? 'gltf' : 'glb'}`;
           const parsed = await importGltfBuffer(buffer, fileName, record.byteLength);
           importedModelsRef.current.set(id, { group: parsed.group, animations: parsed.animations, vrm: parsed.vrm });
-          setImportedAssets((prev) => (prev.some((a) => a.id === id) ? prev : [record, ...prev]));
+          if (parsed.source) importedSourcesRef.current.set(id, parsed.source);
+          const merged: ImportedAssetRecord = parsed.record.vrmMaterials
+            ? { ...record, vrmMaterials: parsed.record.vrmMaterials }
+            : record;
+          setImportedAssets((prev) => (prev.some((a) => a.id === id) ? prev : [merged, ...prev]));
           setImportedRevision((n) => n + 1);
         } catch {
           failedImportsRef.current.add(id);
@@ -194,6 +200,7 @@ export function useStudioState() {
     try {
       const parsed = await importGltfFile(file);
       importedModelsRef.current.set(parsed.record.id, { group: parsed.group, animations: parsed.animations, vrm: parsed.vrm });
+      if (parsed.source) importedSourcesRef.current.set(parsed.record.id, parsed.source);
       setImportedAssets((prev) => [parsed.record, ...prev]);
       const obj = createObjectSpec('imported-glb', activeScene.objects.length + 1, {
         name: parsed.record.name, importedAssetId: parsed.record.id, position: [0, 0, 0],
@@ -215,6 +222,7 @@ export function useStudioState() {
     transformMode, setTransformMode, leftDrawerOpen, setLeftDrawerOpen, leftTab, setLeftTab,
     rightDrawerOpen, setRightDrawerOpen, rightTab, setRightTab, physicsRunning, setPhysicsRunning,
     importedAssets, importedRevision, previewSession, setPreviewSession, notice, showNotice, importedModelsRef,
+    importedSourcesRef,
     physicsRef, updateActiveScene, handleAddPrimitive, handleAddCustomAsset, handleEditCustomAsset,
     handleCustomizeObject, handleSaveCustomAsset, handleSaveDefaultAnimation, handleDeleteCustomAsset,
     handleImportFile, serverSync,
