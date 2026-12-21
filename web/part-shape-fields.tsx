@@ -12,12 +12,12 @@ const isNum = (n: unknown): n is number => typeof n === 'number' && Number.isFin
 
 function checkPoints(value: unknown, dims: 2 | 3, min: number, max: number): string | null {
   if (!Array.isArray(value)) return 'Expected a list of points.';
-  if (value.length < min || value.length > max) return `Needs ${min} to ${max} points.`;
   for (const point of value) {
     if (!Array.isArray(point) || point.length !== dims || !point.every(isNum)) {
       return `Each point must be [${dims === 2 ? 'x, y' : 'x, y, z'}].`;
     }
   }
+  if (value.length < min || value.length > max) return `Needs ${min} to ${max} points.`;
   return null;
 }
 
